@@ -3,7 +3,7 @@
    - 페이지 · JS · CSS · 데이터: 네트워크 우선(3초 제한) → 실패 시 캐시 (항상 최신 버전 우선)
    - 사진 · 아이콘: 캐시 우선 + 백그라운드 갱신
    배포 시 데이터나 파일을 바꾸면 VERSION 값을 올릴 것 */
-var VERSION = "apsse-trip-v14";
+var VERSION = "apsse-trip-v15";
 var SHELL = [
   "./",
   "./index.html",
@@ -46,7 +46,7 @@ function networkFirst(req) {
     var timer = setTimeout(function () {
       fromCache().then(function (r) { if (!done && r) { done = true; resolve(r); } });
     }, 3000);
-    fetch(req).then(function (res) {
+    fetch(req, { cache: "no-cache" }).then(function (res) { /* 브라우저 HTTP 캐시 우회 → 항상 최신 파일 확인 */
       if (res && res.ok) {
         var copy = res.clone();
         caches.open(VERSION).then(function (c) { c.put(req, copy); });

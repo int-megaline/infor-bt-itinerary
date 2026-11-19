@@ -472,10 +472,14 @@
     }), timeout]).then(function () {
       var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB_CONFIG);
       fb.db = firebase.firestore(app);
-      try { fb.db.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
+      /* 오프라인 보관은 기기 저장(localStorage)으로 처리 — 탭 간 캐시 공유로 인한 구버전 연결 고착 방지 위해 IndexedDB 캐시 미사용 */
       fb.state = "ready";
       firebase.auth(app).onAuthStateChanged(function (u) {
         fb.user = u || null;
+        subscribe(u);
+        refreshSyncPill(); paintAllMemos();
+      });
+      function subscribe(u) {
         if (fb.unsub) { fb.unsub(); fb.unsub = null; }
         if (u) {
           fb.col = fb.db.collection(MEMO_PATH[0]).doc(MEMO_PATH[1]).collection(MEMO_PATH[2]);
@@ -504,12 +508,14 @@
             saveLocal(); if (fb.server) refreshSyncPill();
           }, function (err) {
             fb.server = false; clearTimeout(fb.stall);
+            setTimeout(function () { if (fb.user && fb.user === u) subscribe(u); }, 15000); /* 15초 후 재연결 */
             setSync("err", err && err.code === "permission-denied" ? "공유 권한 없음 (Firestore 규칙 확인 필요) · 기기에만 저장 중" : "공유 서버 오류 · 기기에만 저장 중");
           });
           pushAllPending(); pushAllChecks();
         } else { fb.col = null; fb.server = false; clearTimeout(fb.stall); }
-        refreshSyncPill(); paintAllMemos();
-      });
+      }
+      /* 업로드 대기 항목 주기적 재시도 (권한 · 네트워크 일시 오류 대비) */
+      setInterval(function () { if (fb.user && navigator.onLine) { pushAllPending(); pushAllChecks(); } }, 20000);
     }).catch(function () { fb.state = "off"; refreshSyncPill(); });
   }
 
