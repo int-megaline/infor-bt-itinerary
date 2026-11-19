@@ -702,3 +702,24 @@ main { gap: 28px; }
 .ev-info dl > div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; font-size: 12.5px; line-height: 1.5; }
 .ev-info dt { color: var(--fg-3); }
 .ev-info dd { margin: 0; color: var(--fg-2); min-width: 0; }
+
+/* ---------- 특이사항 메모 ---------- */
+.chk-card { display: grid; align-content: start; }
+.chk-card .memo-box { margin: 0 16px 14px 48px; }
+.memo-box { display: grid; gap: 4px; margin-top: 8px; }
+.memo-lb { font-size: 11px; font-weight: 600; color: var(--fg-3); letter-spacing: .04em; }
+.memo-box textarea {
+  font: inherit; font-size: 13px; line-height: 1.5; color: var(--fg); resize: none; overflow-y: auto;
+  width: 100%; min-height: 34px; max-height: 220px; padding: 7px 10px;
+  border: 1px dashed var(--line); border-radius: 8px; background: var(--surface-2);
+}
+.memo-box textarea::placeholder { color: var(--fg-3); }
+.memo-box textarea:focus { outline: none; border-style: solid; border-color: var(--now); background: var(--surface); }
+.memo-box.has textarea { border-style: solid; border-color: var(--blue); background: color-mix(in srgb, var(--sky) 35%, var(--surface)); }
+.memo-ft { display: flex; justify-content: space-between; align-items: center; min-height: 16px; }
+.memo-st { font-size: 11px; color: var(--fg-3); }
+.memo-clear { border: 0; background: none; font-size: 11.5px; color: var(--fg-3); cursor: pointer; padding: 0 2px; text-decoration: underline; text-underline-offset: 2px; }
+.memo-clear:hover { color: var(--fg); }
+.warn-card .memo-lb, .warn-card .memo-st, .warn-card .memo-clear { color: var(--warn-fg); }
+.warn-card .memo-box textarea { background: var(--surface); }
+@media (max-width: 480px) { .chk-card .memo-box { margin: 0 14px 12px 14px; } }

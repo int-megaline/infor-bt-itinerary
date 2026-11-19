@@ -352,12 +352,64 @@
   function renderChecks() {
     $("#checks").innerHTML = T.checklist.map(function (c) {
       var ok = c.status === "준비완료";
-      return '<li><label class="card chk' + (checks[c.id] ? " done" : "") + '" for="' + c.id + '"><input type="checkbox" id="' + c.id + '"' + (checks[c.id] ? " checked" : "") + ">" +
+      return '<li class="card chk-card"><label class="chk' + (checks[c.id] ? " done" : "") + '" for="' + c.id + '"><input type="checkbox" id="' + c.id + '"' + (checks[c.id] ? " checked" : "") + ">" +
         '<div><div class="top-row"><span class="cat">[' + c.cat + "]</span><b>" + esc(c.name) + '</b><span class="badge ' + (ok ? "ok" : "warn") + '" title="원본 시트 상태">' + c.status + "</span></div>" +
-        "<p>" + esc(c.detail) + "</p></div></label></li>";
+        "<p>" + esc(c.detail) + "</p></div></label>" + memoBox("chk-" + c.id, c.name) + "</li>";
     }).join("");
     updateProgress();
   }
+  /* ---------- 특이사항 메모 (이 기기 브라우저에 저장) ---------- */
+  var MK = "apsse-memo-v1";
+  var memos = (function () { try { return JSON.parse(store.get(MK) || "{}") || {}; } catch (e) { return {}; } })();
+  var memoLabels = {};
+  function memoBox(key, label) {
+    memoLabels[key] = label;
+    var v = memos[key] || "";
+    return '<div class="memo-box' + (v ? " has" : "") + '" data-memo="' + key + '">' +
+      '<label class="memo-lb" for="memo-' + key + '">특이사항 메모</label>' +
+      '<textarea id="memo-' + key + '" rows="' + (v ? Math.min(6, v.split("\n").length + 1) : 1) + '" placeholder="특이사항 입력 (이 기기에 자동 저장)" maxlength="1000">' + esc(v) + "</textarea>" +
+      '<div class="memo-ft"><span class="memo-st" aria-live="polite">' + (v ? "저장됨" : "") + '</span><button type="button" class="memo-clear"' + (v ? "" : " hidden") + ">지우기</button></div></div>";
+  }
+  function saveMemos() {
+    store.set(MK, JSON.stringify(memos));
+    var n = Object.keys(memos).length, c = $("#memoCnt");
+    if (c) c.textContent = n ? "메모 " + n + "건" : "";
+  }
+  function setupMemos() {
+    var timers = {};
+    var grow = function (ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + "px"; };
+    $$("main .memo-box textarea").forEach(function (ta) { if (ta.value) grow(ta); });
+    document.addEventListener("input", function (e) {
+      var ta = e.target; if (!ta.closest || !ta.closest(".memo-box")) return;
+      var box = ta.closest(".memo-box"), key = box.getAttribute("data-memo");
+      grow(ta);
+      box.querySelector(".memo-st").textContent = "입력 중…";
+      clearTimeout(timers[key]);
+      timers[key] = setTimeout(function () {
+        var v = ta.value.trim();
+        if (v) memos[key] = ta.value; else delete memos[key];
+        saveMemos();
+        box.classList.toggle("has", !!v);
+        box.querySelector(".memo-st").textContent = v ? "저장됨" : "";
+        box.querySelector(".memo-clear").hidden = !v;
+      }, 400);
+    });
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".memo-clear"); if (!b) return;
+      var box = b.closest(".memo-box"), key = box.getAttribute("data-memo"), ta = box.querySelector("textarea");
+      ta.value = ""; grow(ta); delete memos[key]; saveMemos();
+      box.classList.remove("has"); b.hidden = true; box.querySelector(".memo-st").textContent = "";
+      toast("메모 삭제됨");
+    });
+    var cp = $("#memoCopy");
+    if (cp) cp.addEventListener("click", function () {
+      var keys = Object.keys(memos);
+      if (!keys.length) { toast("저장된 메모 없음"); return; }
+      copy(keys.map(function (k) { return "■ " + (memoLabels[k] || k) + "\n" + memos[k].trim(); }).join("\n\n"));
+    });
+    saveMemos();
+  }
+
   function updateProgress() {
     var n = T.checklist.length, d = T.checklist.filter(function (c) { return checks[c.id]; }).length;
     $("#ckCnt").textContent = d + " / " + n;
@@ -370,11 +422,11 @@
     $("#emg").innerHTML =
       '<div class="card"><span class="k">' + esc(e.consulate.name) + fn(e.consulate.fn) + '</span><span class="tel">' + e.consulate.tel + "</span>" +
       '<div class="actions"><a class="btn primary" href="tel:' + e.consulate.tel.replace(/-/g, "") + '">전화 걸기</a><button class="btn" data-copy="' + e.consulate.tel + '">번호 복사</button></div>' +
-      '<span class="small muted">출국 전 휴대폰 연락처 사전 등록 필수</span></div>' +
+      '<span class="small muted">출국 전 휴대폰 연락처 사전 등록 필수</span>' + memoBox("emg-consulate", "주상하이 총영사관") + "</div>" +
       '<div class="card"><span class="k">현지 접견 의전 담당자 핫라인</span><b>' + esc(e.local.name) + '</b><span class="small muted">' + esc(e.local.role) + '</span><span class="tel">' + e.local.tel + "</span>" +
       '<div class="actions"><a class="btn primary" href="tel:' + e.local.tel.replace(/-/g, "") + '">전화 걸기</a><button class="btn" data-copy="' + e.local.tel + '">번호 복사</button>' +
-      '<a class="btn" href="#org" data-jump="org">조직도 보기</a></div></div>' +
-      '<div class="card warn-card"><span class="k">일정 탄력 운영 가이드</span><span class="small">' + esc(e.swap) + "</span></div>";
+      '<a class="btn" href="#org" data-jump="org">조직도 보기</a></div>' + memoBox("emg-local", "현지 접견 의전 담당 (Xu Lei)") + "</div>" +
+      '<div class="card warn-card"><span class="k">일정 탄력 운영 가이드</span><span class="small">' + esc(e.swap) + "</span>" + memoBox("emg-swap", "일정 탄력 운영 가이드") + "</div>";
     $("#footnotes").innerHTML = '<ol>' + T.sources.slice().sort(function (a, b) { return a.n - b.n; }).map(function (s) {
       return '<li id="fn' + s.n + '">' + esc(s.t) + ' — <a href="' + s.u + '" target="_blank" rel="noopener">' + esc(s.u) + "</a></li>";
     }).join("") + "</ol>";
@@ -653,7 +705,7 @@
     renderDayTabs(); renderDay();
     renderHotels(); renderSite(); renderChecks(); renderEmergency();
     applyTheme(theme);
-    renderOrg(); setupMenu();
+    renderOrg(); setupMenu(); setupMemos();
     setupPWA();
 
     $("#themeBtn").addEventListener("click", function () {
