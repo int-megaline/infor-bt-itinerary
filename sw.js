@@ -3,7 +3,7 @@
    - 페이지 · JS · CSS · 데이터: 네트워크 우선(3초 제한) → 실패 시 캐시 (항상 최신 버전 우선)
    - 사진 · 아이콘: 캐시 우선 + 백그라운드 갱신
    배포 시 데이터나 파일을 바꾸면 VERSION 값을 올릴 것 */
-var VERSION = "apsse-trip-v15";
+var VERSION = "apsse-trip-v16";
 var SHELL = [
   "./",
   "./index.html",
@@ -26,7 +26,7 @@ var SHELL = [
 ];
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (e) {
@@ -46,7 +46,9 @@ function networkFirst(req) {
     var timer = setTimeout(function () {
       fromCache().then(function (r) { if (!done && r) { done = true; resolve(r); } });
     }, 3000);
-    fetch(req, { cache: "no-cache" }).then(function (res) { /* 브라우저 HTTP 캐시 우회 → 항상 최신 파일 확인 */
+    /* 브라우저 HTTP 캐시 우회 → 항상 최신 파일 확인 (navigate 요청은 옵션 재지정 불가하여 URL로 새 요청 생성) */
+    var netReq = req.mode === "navigate" ? new Request(req.url, { cache: "no-cache", credentials: "same-origin" }) : new Request(req, { cache: "no-cache" });
+    fetch(netReq).then(function (res) {
       if (res && res.ok) {
         var copy = res.clone();
         caches.open(VERSION).then(function (c) { c.put(req, copy); });
