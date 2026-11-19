@@ -182,6 +182,11 @@
       <button class="reset-btn" id="ckReset" type="button">시트 기준으로 초기화</button>
       <button class="reset-btn" id="memoCopy" type="button">메모 전체 복사</button>
       <span class="small muted" id="memoCnt"></span>
+      <div class="sync-row">
+        <span class="sync-pill off" id="syncState">공유 서버 연결 중…</span>
+        <button class="reset-btn" id="memoLogin" type="button" hidden>로그인 (메모 공유)</button>
+        <button class="reset-btn" id="memoLogout" type="button" hidden>로그아웃</button>
+      </div>
     </div>
     <ul class="checks" id="checks"></ul>
 
@@ -198,6 +203,19 @@
   <div class="foot"><span id="rev"></span> · Interex Megaline 기술영업팀</div>
 </main>
 
+<div class="lg-scrim" id="loginModal" hidden>
+  <form class="card lg-card" id="loginForm" role="dialog" aria-modal="true" aria-labelledby="lgTitle" novalidate>
+    <div class="lg-hd"><div><span class="eyebrow">MEGALINE</span><h3 id="lgTitle">출장자 메모 공유 로그인</h3></div>
+      <button type="button" class="lg-x" aria-label="닫기">×</button></div>
+    <p class="small muted">메가라인 대시보드 계정(Firebase)으로 로그인 시 기타 탭 메모가 출장자 간 실시간 공유됨.</p>
+    <label for="lgEmail">이메일</label>
+    <input id="lgEmail" type="email" autocomplete="username" required>
+    <label for="lgPw">비밀번호</label>
+    <input id="lgPw" type="password" autocomplete="current-password" required>
+    <p class="lg-err" id="lgErr" aria-live="polite"></p>
+    <button class="btn primary lg-submit" id="lgSubmit" type="submit">로그인</button>
+  </form>
+</div>
 <!--BODY-END-->
 <script src="data.js"></script>
 <script src="app.js"></script>

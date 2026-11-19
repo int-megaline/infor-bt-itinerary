@@ -22,10 +22,20 @@ Megaline APSSE 조선소 출장(2026.12.08 ~ 12.10, 중국 안후이성 허페�
 - 한 번 열어 두면 중국 현지 등 네트워크가 불안정해도 저장된 내용으로 열람 가능
 
 ## 업데이트 배포 시 주의
-- `data.js` 등 파일 수정 후 **`sw.js`의 `VERSION` 값을 올려서** 커밋할 것 (예: `apsse-trip-v12` → `v13`)
+- `data.js` 등 파일 수정 후 **`sw.js`의 `VERSION` 값을 올려서** 커밋할 것 (예: `apsse-trip-v13` → `v14`)
 - 페이지와 `data.js`는 네트워크 우선이라 온라인 상태에서는 바로 반영됨
 - CSS · JS는 캐시 우선이라 VERSION 변경 후 다음 접속 시 반영됨
 
 ## 참고
 - 중국 현지 접속 고려: 외부 웹폰트 · CDN 미사용, 지도 링크는 Google 지도 + Amap(高德) 병행
-- 체크리스트 체크 상태 · 특이사항 메모 · 테마 설정은 각 기기 브라우저(localStorage)에만 저장됨 (기기 간 공유 안 됨)
+- 체크리스트 체크 상태 · 테마 설정은 각 기기 브라우저(localStorage)에만 저장됨
+
+## 특이사항 메모 공유 (Firebase)
+- 기타 탭 카드별 메모는 메가라인 Firebase 프로젝트(`megaline-htv-market-report`)의 Firestore에 저장되어 출장자 간 실시간 공유됨
+- 저장 위치: `bt_itinerary/apsse-2026-12/memos/{카드키}` (text · label · by · at)
+- 로그인: 기존 메가라인 대시보드 계정(Firebase Auth 이메일/비밀번호). 미로그인 · 오프라인 · 중국 현지망에서는 기기에 저장 후 연결 시 자동 업로드
+- 최초 1회 콘솔 설정 필요
+  1. Firestore Database 생성 여부 확인 (없으면 생성)
+  2. Firestore 규칙에 `firestore.rules.txt`의 match 블록 추가
+  3. Authentication → Settings → 승인된 도메인에 `int-megaline.github.io` 추가
+  4. 출장자 계정이 없으면 Authentication → Users 에서 추가

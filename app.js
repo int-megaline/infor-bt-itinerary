@@ -358,56 +358,217 @@
     }).join("");
     updateProgress();
   }
-  /* ---------- 특이사항 메모 (이 기기 브라우저에 저장) ---------- */
-  var MK = "apsse-memo-v1";
-  var memos = (function () { try { return JSON.parse(store.get(MK) || "{}") || {}; } catch (e) { return {}; } })();
+  /* ---------- 특이사항 메모: Firebase(Firestore) 공유 + 기기 저장 ----------
+     - 로그인(메가라인 Firebase 계정) 시 출장자 간 실시간 공유
+     - 미로그인 · 오프라인 · 중국 현지 차단 시 기기에 저장 후, 연결되면 자동 업로드
+     - Firebase SDK는 페이지 표시 이후 비동기로 불러와 화면 표시를 막지 않음 */
+  var FB_CONFIG = {
+    apiKey: "AIzaSyCTys1CFNFWjJZqP9mbH9Y_xSpIndyO-ew",
+    authDomain: "megaline-htv-market-report.firebaseapp.com",
+    projectId: "megaline-htv-market-report",
+    storageBucket: "megaline-htv-market-report.firebasestorage.app",
+    messagingSenderId: "1073599287472",
+    appId: "1:1073599287472:web:056ecdce57ded3afe2eb75"
+  };
+  var FB_VER = "10.13.2";
+  var MEMO_PATH = ["bt_itinerary", "apsse-2026-12", "memos"]; /* 컬렉션/문서/하위컬렉션 */
+  var MK = "apsse-memo-v2";
+  var memos = (function () {
+    var o = {};
+    try { o = JSON.parse(store.get(MK) || "{}") || {}; } catch (e) { o = {}; }
+    try { /* v1(기기 전용 텍스트) → v2 이전, 업로드 대기로 표시 */
+      var v1 = JSON.parse(store.get("apsse-memo-v1") || "{}") || {};
+      Object.keys(v1).forEach(function (k) { if (!o[k] && v1[k]) o[k] = { t: v1[k], at: Date.now(), p: true }; });
+    } catch (e) {}
+    return o;
+  })();
   var memoLabels = {};
+  var fb = { state: "loading", user: null, db: null, col: null, unsub: null };
+
+  function fmtAt(ms) {
+    if (!ms) return "";
+    var d = new Date(ms);
+    return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  }
+  function whoShort(email) { return email ? String(email).split("@")[0] : ""; }
+  function memoStatus(key) {
+    var m = memos[key];
+    if (!m || !m.t) return fb.user ? "" : "";
+    if (m.p) return fb.user ? "동기화 중…" : "이 기기에 저장 · 로그인 시 공유";
+    return "공유됨" + (m.by ? " · " + whoShort(m.by) : "") + (m.at ? " · " + fmtAt(m.at) : "");
+  }
   function memoBox(key, label) {
     memoLabels[key] = label;
-    var v = memos[key] || "";
+    var m = memos[key], v = m ? m.t : "";
     return '<div class="memo-box' + (v ? " has" : "") + '" data-memo="' + key + '">' +
       '<label class="memo-lb" for="memo-' + key + '">특이사항 메모</label>' +
-      '<textarea id="memo-' + key + '" rows="' + (v ? Math.min(6, v.split("\n").length + 1) : 1) + '" placeholder="특이사항 입력 (이 기기에 자동 저장)" maxlength="1000">' + esc(v) + "</textarea>" +
-      '<div class="memo-ft"><span class="memo-st" aria-live="polite">' + (v ? "저장됨" : "") + '</span><button type="button" class="memo-clear"' + (v ? "" : " hidden") + ">지우기</button></div></div>";
+      '<textarea id="memo-' + key + '" rows="' + (v ? Math.min(6, v.split("\n").length + 1) : 1) + '" placeholder="특이사항 입력 (자동 저장)" maxlength="1000">' + esc(v) + "</textarea>" +
+      '<div class="memo-ft"><span class="memo-st" aria-live="polite">' + esc(memoStatus(key)) + '</span><button type="button" class="memo-clear"' + (v ? "" : " hidden") + ">지우기</button></div></div>";
   }
-  function saveMemos() {
+  function saveLocal() {
     store.set(MK, JSON.stringify(memos));
-    var n = Object.keys(memos).length, c = $("#memoCnt");
+    var n = Object.keys(memos).filter(function (k) { return memos[k] && memos[k].t; }).length, c = $("#memoCnt");
     if (c) c.textContent = n ? "메모 " + n + "건" : "";
   }
+  function growTa(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + "px"; }
+  function paintMemo(key) {
+    var box = document.querySelector('.memo-box[data-memo="' + key + '"]'); if (!box) return;
+    var ta = box.querySelector("textarea"), m = memos[key], v = m ? m.t : "";
+    if (document.activeElement !== ta && ta.value !== v) { ta.value = v; growTa(ta); }
+    box.classList.toggle("has", !!v);
+    box.classList.toggle("pending", !!(m && m.p));
+    box.querySelector(".memo-st").textContent = memoStatus(key);
+    box.querySelector(".memo-clear").hidden = !v;
+  }
+  function paintAllMemos() { Object.keys(memoLabels).forEach(paintMemo); }
+
+  /* 서버 반영 (로그인 상태에서만) */
+  function pushMemo(key) {
+    var m = memos[key];
+    if (!fb.col || !fb.user || !m || !m.p) return;
+    var ref = fb.col.doc(key);
+    var op = m.t ? ref.set({ text: m.t, label: memoLabels[key] || key, by: fb.user.email || "", at: firebase.firestore.FieldValue.serverTimestamp() })
+                 : ref.delete();
+    var sentText = m.t;
+    op.then(function () {
+      var cur = memos[key];
+      if (cur && cur.t === sentText) { cur.p = false; cur.by = fb.user && fb.user.email; cur.at = Date.now(); if (!cur.t) delete memos[key]; }
+      saveLocal(); paintMemo(key);
+    }).catch(function (err) {
+      paintMemo(key);
+      if (err && err.code === "permission-denied") setSync("err", "공유 권한 없음 (Firestore 규칙 확인 필요) · 기기에만 저장 중");
+    });
+  }
+  function pushAllPending() { Object.keys(memos).forEach(function (k) { if (memos[k] && memos[k].p) pushMemo(k); }); }
+
+  function setSync(state, text) {
+    var el = $("#syncState"); if (!el) return;
+    el.className = "sync-pill " + state; el.textContent = text;
+    var li = $("#memoLogin"), lo = $("#memoLogout");
+    if (li) li.hidden = !!fb.user || fb.state === "off";
+    if (lo) lo.hidden = !fb.user;
+  }
+  function refreshSyncPill() {
+    if (fb.state === "off") setSync("off", "기기 저장 모드 (공유 서버 연결 불가)");
+    else if (fb.state === "loading") setSync("off", "공유 서버 연결 중…");
+    else if (fb.user) setSync(navigator.onLine ? "on" : "off", (navigator.onLine ? "공유 중 · " : "오프라인 · 연결 시 동기화 · ") + whoShort(fb.user.email));
+    else setSync("off", "기기에만 저장 · 로그인 시 출장자 공유");
+  }
+
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var sc = document.createElement("script"); sc.src = src; sc.async = true;
+      sc.onload = res; sc.onerror = rej; document.head.appendChild(sc);
+    });
+  }
+  function startFirebase() {
+    if (location.protocol === "file:" || !document.querySelector(".memo-box")) { fb.state = "off"; refreshSyncPill(); return; }
+    var base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
+    var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 12000); });
+    Promise.race([loadScript(base + "firebase-app-compat.js").then(function () {
+      return Promise.all([loadScript(base + "firebase-auth-compat.js"), loadScript(base + "firebase-firestore-compat.js")]);
+    }), timeout]).then(function () {
+      var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB_CONFIG);
+      fb.db = firebase.firestore(app);
+      try { fb.db.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
+      fb.state = "ready";
+      firebase.auth(app).onAuthStateChanged(function (u) {
+        fb.user = u || null;
+        if (fb.unsub) { fb.unsub(); fb.unsub = null; }
+        if (u) {
+          fb.col = fb.db.collection(MEMO_PATH[0]).doc(MEMO_PATH[1]).collection(MEMO_PATH[2]);
+          fb.unsub = fb.col.onSnapshot(function (snap) {
+            snap.docChanges().forEach(function (ch) {
+              var k = ch.doc.id, local = memos[k];
+              if (local && local.p) return; /* 기기에서 수정 중인 내용 우선 → 업로드 */
+              if (ch.type === "removed") delete memos[k];
+              else { var d = ch.doc.data(); memos[k] = { t: d.text || "", by: d.by || "", at: d.at && d.at.toMillis ? d.at.toMillis() : Date.now(), p: false }; }
+              paintMemo(k);
+            });
+            saveLocal(); refreshSyncPill();
+          }, function (err) {
+            setSync("err", err && err.code === "permission-denied" ? "공유 권한 없음 (Firestore 규칙 확인 필요) · 기기에만 저장 중" : "공유 서버 오류 · 기기에만 저장 중");
+          });
+          pushAllPending();
+        } else { fb.col = null; }
+        refreshSyncPill(); paintAllMemos();
+      });
+    }).catch(function () { fb.state = "off"; refreshSyncPill(); });
+  }
+
+  function openLogin() {
+    var m = $("#loginModal"); if (!m) return;
+    m.hidden = false; $("#lgErr").textContent = "";
+    setTimeout(function () { $("#lgEmail").focus(); }, 30);
+  }
+  function closeLogin() { var m = $("#loginModal"); if (m) m.hidden = true; }
+  var AUTH_ERR = {
+    "auth/invalid-email": "이메일 형식 확인 필요",
+    "auth/user-not-found": "등록되지 않은 계정임",
+    "auth/wrong-password": "비밀번호 불일치",
+    "auth/invalid-credential": "이메일 또는 비밀번호 불일치",
+    "auth/invalid-login-credentials": "이메일 또는 비밀번호 불일치",
+    "auth/too-many-requests": "시도 횟수 초과 · 잠시 후 재시도 필요",
+    "auth/network-request-failed": "네트워크 연결 확인 필요 (중국 현지망에서는 접속 불가)",
+    "auth/unauthorized-domain": "Firebase 승인 도메인에 본 사이트 추가 필요"
+  };
+
   function setupMemos() {
     var timers = {};
-    var grow = function (ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + "px"; };
-    $$("main .memo-box textarea").forEach(function (ta) { if (ta.value) grow(ta); });
+    $$("main .memo-box textarea").forEach(function (ta) { if (ta.value) growTa(ta); });
     document.addEventListener("input", function (e) {
       var ta = e.target; if (!ta.closest || !ta.closest(".memo-box")) return;
       var box = ta.closest(".memo-box"), key = box.getAttribute("data-memo");
-      grow(ta);
+      growTa(ta);
       box.querySelector(".memo-st").textContent = "입력 중…";
       clearTimeout(timers[key]);
       timers[key] = setTimeout(function () {
-        var v = ta.value.trim();
-        if (v) memos[key] = ta.value; else delete memos[key];
-        saveMemos();
-        box.classList.toggle("has", !!v);
-        box.querySelector(".memo-st").textContent = v ? "저장됨" : "";
-        box.querySelector(".memo-clear").hidden = !v;
-      }, 400);
+        var v = ta.value.trim() ? ta.value : "";
+        memos[key] = { t: v, at: Date.now(), p: true, by: fb.user ? fb.user.email : "" };
+        saveLocal(); paintMemo(key); pushMemo(key);
+        if (!v && !fb.user) { delete memos[key]; saveLocal(); paintMemo(key); }
+      }, 600);
     });
     document.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest(".memo-clear"); if (!b) return;
       var box = b.closest(".memo-box"), key = box.getAttribute("data-memo"), ta = box.querySelector("textarea");
-      ta.value = ""; grow(ta); delete memos[key]; saveMemos();
-      box.classList.remove("has"); b.hidden = true; box.querySelector(".memo-st").textContent = "";
-      toast("메모 삭제됨");
+      ta.value = ""; growTa(ta);
+      if (fb.user) { memos[key] = { t: "", at: Date.now(), p: true }; pushMemo(key); } else delete memos[key];
+      saveLocal(); paintMemo(key); toast("메모 삭제됨");
+    });
+    /* 입력 중에는 다른 출장자 수정 내용으로 덮어쓰지 않고, 입력을 마치면 최신 내용 반영 */
+    document.addEventListener("focusout", function (e) {
+      var ta = e.target; if (!ta.closest || !ta.closest(".memo-box")) return;
+      var key = ta.closest(".memo-box").getAttribute("data-memo");
+      setTimeout(function () { if (!timers[key] || !memos[key] || !memos[key].p) paintMemo(key); }, 700);
     });
     var cp = $("#memoCopy");
     if (cp) cp.addEventListener("click", function () {
-      var keys = Object.keys(memos);
+      var keys = Object.keys(memos).filter(function (k) { return memos[k] && memos[k].t; });
       if (!keys.length) { toast("저장된 메모 없음"); return; }
-      copy(keys.map(function (k) { return "■ " + (memoLabels[k] || k) + "\n" + memos[k].trim(); }).join("\n\n"));
+      copy(keys.map(function (k) { return "■ " + (memoLabels[k] || k) + "\n" + memos[k].t.trim(); }).join("\n\n"));
     });
-    saveMemos();
+    $("#memoLogin").addEventListener("click", openLogin);
+    $("#memoLogout").addEventListener("click", function () {
+      if (window.firebase && firebase.auth) firebase.auth().signOut().then(function () { toast("로그아웃됨 · 메모는 기기에만 저장"); });
+    });
+    $("#loginModal").addEventListener("click", function (e) { if (e.target.id === "loginModal" || e.target.closest(".lg-x")) closeLogin(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#loginModal").hidden) closeLogin(); });
+    $("#loginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("#lgErr"), btn = $("#lgSubmit");
+      if (!window.firebase || !firebase.auth) { err.textContent = "공유 서버 연결 불가 · 네트워크 확인 필요"; return; }
+      btn.disabled = true; err.textContent = "";
+      firebase.auth().signInWithEmailAndPassword($("#lgEmail").value.trim(), $("#lgPw").value).then(function () {
+        closeLogin(); $("#lgPw").value = ""; toast("로그인됨 · 출장자 메모 공유 시작");
+      }).catch(function (x) {
+        err.textContent = AUTH_ERR[x && x.code] || "로그인 실패 (" + ((x && x.code) || "unknown") + ")";
+      }).then(function () { btn.disabled = false; });
+    });
+    window.addEventListener("online", function () { refreshSyncPill(); pushAllPending(); });
+    window.addEventListener("offline", refreshSyncPill);
+    saveLocal(); refreshSyncPill();
+    startFirebase();
   }
 
   function updateProgress() {

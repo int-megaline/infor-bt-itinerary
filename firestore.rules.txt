@@ -1,0 +1,11 @@
+// Firebase 콘솔 → Firestore Database → 규칙(Rules) 에 아래 match 블록을 "추가"
+// (기존 규칙이 있으면 전체 덮어쓰지 말고 match /bt_itinerary/... 블록만 끼워 넣을 것)
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // APSSE 출장 여정표 — 출장자 공유 메모 (로그인 사용자만 읽기 · 쓰기)
+    match /bt_itinerary/{trip}/memos/{key} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
