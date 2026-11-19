@@ -22,13 +22,13 @@ Megaline APSSE 조선소 출장(2026.12.08 ~ 12.10, 중국 안후이성 허페�
 - 한 번 열어 두면 중국 현지 등 네트워크가 불안정해도 저장된 내용으로 열람 가능
 
 ## 업데이트 배포 시 주의
-- `data.js` 등 파일 수정 후 **`sw.js`의 `VERSION` 값을 올려서** 커밋할 것 (예: `apsse-trip-v13` → `v14`)
+- `data.js` 등 파일 수정 후 **`sw.js`의 `VERSION` 값을 올려서** 커밋할 것 (예: `apsse-trip-v14` → `v15`)
 - 페이지와 `data.js`는 네트워크 우선이라 온라인 상태에서는 바로 반영됨
-- CSS · JS는 캐시 우선이라 VERSION 변경 후 다음 접속 시 반영됨
+- CSS · JS도 네트워크 우선이며, 새 서비스워커 적용 시 페이지가 1회 자동 새로고침됨
 
 ## 참고
 - 중국 현지 접속 고려: 외부 웹폰트 · CDN 미사용, 지도 링크는 Google 지도 + Amap(高德) 병행
-- 체크리스트 체크 상태 · 테마 설정은 각 기기 브라우저(localStorage)에만 저장됨
+- 테마 설정은 각 기기 브라우저(localStorage)에만 저장됨 · 점검 체크 상태는 메모와 함께 Firebase로 공유됨 (`memos/check__{id}`)
 
 ## 특이사항 메모 공유 (Firebase)
 - 기타 탭 카드별 메모는 메가라인 Firebase 프로젝트(`megaline-htv-market-report`)의 Firestore에 저장되어 출장자 간 실시간 공유됨

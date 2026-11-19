@@ -1,9 +1,9 @@
 /* APSSE Trip — Service Worker
    - 앱 셸 사전 캐시 → 중국 현지 등 오프라인 / 불안정 네트워크에서도 열람 가능
-   - 페이지 · data.js: 네트워크 우선(3초 제한) → 실패 시 캐시
-   - 그 외 정적 파일: 캐시 우선 + 백그라운드 갱신
+   - 페이지 · JS · CSS · 데이터: 네트워크 우선(3초 제한) → 실패 시 캐시 (항상 최신 버전 우선)
+   - 사진 · 아이콘: 캐시 우선 + 백그라운드 갱신
    배포 시 데이터나 파일을 바꾸면 VERSION 값을 올릴 것 */
-var VERSION = "apsse-trip-v13";
+var VERSION = "apsse-trip-v14";
 var SHELL = [
   "./",
   "./index.html",
@@ -41,7 +41,7 @@ function networkFirst(req) {
   return new Promise(function (resolve) {
     var done = false;
     var fromCache = function () {
-      return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || caches.match("./index.html"); });
+      return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || (req.mode === "navigate" ? caches.match("./index.html") : undefined); });
     };
     var timer = setTimeout(function () {
       fromCache().then(function (r) { if (!done && r) { done = true; resolve(r); } });
@@ -74,6 +74,6 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return; /* 외부 링크(지도 등)는 관여하지 않음 */
-  if (req.mode === "navigate" || /\/data\.js$/.test(url.pathname)) { e.respondWith(networkFirst(req)); return; }
+  if (req.mode === "navigate" || /\.(js|css|json|html)$/.test(url.pathname) || /\/$/.test(url.pathname)) { e.respondWith(networkFirst(req)); return; }
   e.respondWith(cacheFirst(req));
 });

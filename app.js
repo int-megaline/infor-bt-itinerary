@@ -383,7 +383,7 @@
     return o;
   })();
   var memoLabels = {};
-  var fb = { state: "loading", user: null, db: null, col: null, unsub: null };
+  var fb = { state: "loading", user: null, db: null, col: null, unsub: null, server: false, stall: null };
 
   function fmtAt(ms) {
     if (!ms) return "";
@@ -451,7 +451,9 @@
   function refreshSyncPill() {
     if (fb.state === "off") setSync("off", "기기 저장 모드 (공유 서버 연결 불가)");
     else if (fb.state === "loading") setSync("off", "공유 서버 연결 중…");
-    else if (fb.user) setSync(navigator.onLine ? "on" : "off", (navigator.onLine ? "공유 중 · " : "오프라인 · 연결 시 동기화 · ") + whoShort(fb.user.email));
+    else if (fb.user && !navigator.onLine) setSync("off", "오프라인 · 연결 시 동기화 · " + whoShort(fb.user.email));
+    else if (fb.user && !fb.server) setSync("off", "공유 서버 연결 중… · " + whoShort(fb.user.email));
+    else if (fb.user) setSync("on", "공유 중 · " + whoShort(fb.user.email));
     else setSync("off", "기기에만 저장 · 로그인 시 출장자 공유");
   }
 
@@ -477,20 +479,35 @@
         if (fb.unsub) { fb.unsub(); fb.unsub = null; }
         if (u) {
           fb.col = fb.db.collection(MEMO_PATH[0]).doc(MEMO_PATH[1]).collection(MEMO_PATH[2]);
-          fb.unsub = fb.col.onSnapshot(function (snap) {
+          fb.server = false;
+          clearTimeout(fb.stall);
+          fb.stall = setTimeout(function () { /* 서버 응답이 없으면 '공유 중'으로 표시하지 않음 */
+            if (fb.user && !fb.server) setSync("err", "공유 서버 응답 없음 (Firestore 데이터베이스 · 네트워크 확인 필요) · 기기에 저장 중");
+          }, 12000);
+          fb.unsub = fb.col.onSnapshot({ includeMetadataChanges: true }, function (snap) {
+            var firstServer = !snap.metadata.fromCache && !fb.server;
+            if (!snap.metadata.fromCache) { fb.server = true; clearTimeout(fb.stall); }
             snap.docChanges().forEach(function (ch) {
               var k = ch.doc.id, local = memos[k];
+              if (k.indexOf("check__") === 0) { applyRemoteCheck(k.slice(7), ch); return; }
               if (local && local.p) return; /* 기기에서 수정 중인 내용 우선 → 업로드 */
               if (ch.type === "removed") delete memos[k];
               else { var d = ch.doc.data(); memos[k] = { t: d.text || "", by: d.by || "", at: d.at && d.at.toMillis ? d.at.toMillis() : Date.now(), p: false }; }
               paintMemo(k);
             });
-            saveLocal(); refreshSyncPill();
+            if (firstServer) { /* 서버에 아직 없는 체크 항목은 이 기기 상태를 최초 업로드 */
+              var have = {}; snap.docs.forEach(function (d) { if (d.id.indexOf("check__") === 0) have[d.id.slice(7)] = 1; });
+              var def = {}; T.checklist.forEach(function (c) { def[c.id] = c.status === "준비완료"; });
+              T.checklist.forEach(function (c) { if (!have[c.id] && !!checks[c.id] !== def[c.id]) ckPending[c.id] = true; });
+              saveCkPending(); pushAllChecks();
+            }
+            saveLocal(); if (fb.server) refreshSyncPill();
           }, function (err) {
+            fb.server = false; clearTimeout(fb.stall);
             setSync("err", err && err.code === "permission-denied" ? "공유 권한 없음 (Firestore 규칙 확인 필요) · 기기에만 저장 중" : "공유 서버 오류 · 기기에만 저장 중");
           });
-          pushAllPending();
-        } else { fb.col = null; }
+          pushAllPending(); pushAllChecks();
+        } else { fb.col = null; fb.server = false; clearTimeout(fb.stall); }
         refreshSyncPill(); paintAllMemos();
       });
     }).catch(function () { fb.state = "off"; refreshSyncPill(); });
@@ -512,6 +529,32 @@
     "auth/network-request-failed": "네트워크 연결 확인 필요 (중국 현지망에서는 접속 불가)",
     "auth/unauthorized-domain": "Firebase 승인 도메인에 본 사이트 추가 필요"
   };
+
+  /* ---------- 점검 체크 상태 공유 (memos 컬렉션의 check__{id} 문서) ---------- */
+  var CKP = "apsse-check-pending";
+  var ckPending = (function () { try { return JSON.parse(store.get(CKP) || "{}") || {}; } catch (e) { return {}; } })();
+  function saveCkPending() { store.set(CKP, JSON.stringify(ckPending)); }
+  function pushCheck(id) {
+    if (!fb.col || !fb.user || !ckPending[id]) return;
+    var val = !!checks[id];
+    fb.col.doc("check__" + id).set({ checked: val, by: fb.user.email || "", at: firebase.firestore.FieldValue.serverTimestamp() })
+      .then(function () { if (!!checks[id] === val) { delete ckPending[id]; saveCkPending(); } })
+      .catch(function (err) { if (err && err.code === "permission-denied") setSync("err", "공유 권한 없음 (Firestore 규칙 확인 필요) · 기기에만 저장 중"); });
+  }
+  function pushAllChecks() { Object.keys(ckPending).forEach(pushCheck); }
+  function applyRemoteCheck(id, ch) {
+    if (ckPending[id] || !T.checklist.some(function (c) { return c.id === id; })) return;
+    if (ch.type === "removed") return;
+    var d = ch.doc.data(), val = !!d.checked;
+    checks[id] = val; store.set(CK, JSON.stringify(checks));
+    var inp = document.getElementById(id);
+    if (inp && inp.checked !== val) { inp.checked = val; inp.closest(".chk").classList.toggle("done", val); }
+    updateProgress();
+  }
+  function setCheck(id, val) {
+    checks[id] = val; store.set(CK, JSON.stringify(checks));
+    ckPending[id] = true; saveCkPending(); pushCheck(id);
+  }
 
   function setupMemos() {
     var timers = {};
@@ -818,7 +861,11 @@
     var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       try {
-        navigator.serviceWorker.register("sw.js").catch(function () {});
+        var hadCtrl = !!navigator.serviceWorker.controller, reloaded = false;
+        navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) { r.update && r.update(); }).catch(function () {});
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (hadCtrl && !reloaded) { reloaded = true; location.reload(); } /* 새 버전 적용 시 1회 자동 새로고침 */
+        });
       } catch (e) {}
     }
     var btn = $("#installBtn"), deferred = null;
@@ -879,12 +926,14 @@
     });
     $("#checks").addEventListener("change", function (e) {
       if (e.target.type !== "checkbox") return;
-      checks[e.target.id] = e.target.checked; store.set(CK, JSON.stringify(checks));
+      setCheck(e.target.id, e.target.checked);
       e.target.closest(".chk").classList.toggle("done", e.target.checked); updateProgress();
     });
     $("#ckReset").addEventListener("click", function () {
       try { localStorage.removeItem(CK); } catch (err) {}
-      checks = loadChecks(); renderChecks(); toast("시트 기준 상태로 초기화됨");
+      checks = loadChecks(); renderChecks();
+      T.checklist.forEach(function (c) { ckPending[c.id] = true; }); saveCkPending(); pushAllChecks();
+      toast(fb.user ? "시트 기준 상태로 초기화됨 · 출장자 전체 반영" : "시트 기준 상태로 초기화됨");
     });
     document.addEventListener("click", function (e) {
       var c = e.target.closest("[data-copy]"); if (c) { e.preventDefault(); copy(c.getAttribute("data-copy")); return; }
