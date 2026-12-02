@@ -225,7 +225,10 @@
           (it.recheck ? '<span><em class="tbd">동선 재확인</em></span>' : "") +
           (it.by && it.by !== "-" ? "<span>" + ICON.car + esc(it.by) + "</span>" : "") + "</div>" +
           (it.people ? '<div class="ev-people">' + it.people.map(function (g) {
-            return '<div><span class="pk">' + esc(g.k) + '</span><span class="pv">' + g.v.map(function (n) { return '<em>' + esc(n) + "</em>"; }).join("") + "</span></div>";
+            return '<div><span class="pk">' + esc(g.k) + '</span><span class="pv">' + g.v.map(function (n) {
+              var pf = profileFor(n);
+              return pf ? '<a class="pchip" href="#' + pf.id + '" data-jump="' + pf.id + '">' + esc(n) + ' <i>프로필</i></a>' : "<em>" + esc(n) + "</em>";
+            }).join("") + "</span></div>";
           }).join("") + "</div>" : "") +
           (it.note ? '<div class="ev-note">' + esc(it.note) + "</div>" : "") +
           (it.photo ? '<figure class="ev-photo"><img src="' + it.photo + '" alt="' + esc(it.photoCap || it.place) + '" loading="lazy"><figcaption>' + esc(it.photoCap || it.place) + "</figcaption></figure>" : "") +
@@ -782,11 +785,40 @@
     $("#toTop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
   }
 
+  /* ---------- 주요 인사 프로필 ---------- */
+  function profileFor(name) {
+    var ps = (T.org && T.org.profiles) || [];
+    for (var i = 0; i < ps.length; i++) for (var j = 0; j < ps[i].match.length; j++) if (name.indexOf(ps[i].match[j]) > -1) return ps[i];
+    return null;
+  }
+  function renderProfiles() {
+    var ps = (T.org && T.org.profiles) || [], box = $("#orgPeople"); if (!box) return;
+    box.innerHTML = ps.map(function (p) {
+      return '<article class="card prof" id="' + p.id + '">' +
+        '<div class="prof-hd"><img src="' + p.photo + '" alt="' + esc(p.ko) + '" width="88" height="88" loading="lazy">' +
+          '<div><h4>' + esc(p.ko) + ' <small>' + esc(p.en) + " · " + p.zh + "</small></h4>" +
+          '<div class="prof-title">' + esc(p.title) + "</div>" +
+          '<div class="prof-meet">' + p.meet.map(function (m) { return "<span>" + esc(m) + "</span>"; }).join("") + "</div></div></div>" +
+        '<dl class="prof-kv">' +
+          "<div><dt>현직</dt><dd>" + p.current.map(esc).join("<br>") + "</dd></div>" +
+          "<div><dt>소속 기관</dt><dd>" + esc(p.org) + "</dd></div>" +
+          (p.tel ? '<div><dt>연락처</dt><dd><span class="mono">' + esc(p.tel) + '</span><button class="copy-btn" data-copy="' + p.tel + '">복사</button></dd></div>' : "") +
+          '<div><dt>기타</dt><dd class="muted">' + esc(p.unknown) + "</dd></div>" +
+        "</dl>" +
+        '<details class="prof-more" open><summary>주요 경력 · 핵심 성과</summary>' +
+          '<ol class="prof-career">' + p.career.map(function (c) { return "<li>" + (c[0] ? '<b class="mono">' + esc(c[0]) + "</b>" : "") + "<span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ol>" +
+          '<ul class="prof-results">' + p.results.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" +
+          (p.note ? '<p class="prof-note">' + esc(p.note) + "</p>" : "") +
+        "</details></article>";
+    }).join("");
+  }
+
   /* ---------- Org chart ---------- */
   function cnTel(t) { var d = String(t).replace(/[^\d+]/g, ""); return d.charAt(0) === "+" ? d : "+86" + d; }
   function telHTML(t) { return t ? '<a href="tel:' + cnTel(t) + '">' + esc(t) + "</a>" : ""; }
   function renderOrg() {
     var O = T.org; if (!O) return;
+    renderProfiles();
     var all = [], total = 0;
     O.centers.forEach(function (c) { c.sum = 0; c.depts.forEach(function (d) { d.c = c.c; c.sum += d.n; total += d.n; all.push(d); }); });
     var top = all.slice().sort(function (a, b) { return b.n - a.n; })[0];

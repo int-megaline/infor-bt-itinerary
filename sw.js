@@ -3,7 +3,7 @@
    - 페이지 · JS · CSS · 데이터: 네트워크 우선(3초 제한) → 실패 시 캐시 (항상 최신 버전 우선)
    - 사진 · 아이콘: 캐시 우선 + 백그라운드 갱신
    배포 시 데이터나 파일을 바꾸면 VERSION 값을 올릴 것 */
-var VERSION = "apsse-trip-v17";
+var VERSION = "apsse-trip-v18";
 var SHELL = [
   "./",
   "./index.html",
@@ -22,7 +22,9 @@ var SHELL = [
   "./images/apsse-gantry.jpg",
   "./images/apsse-workshop.jpg",
   "./images/tour-baogong.jpg",
-  "./images/tour-lihongzhang.jpg"
+  "./images/tour-lihongzhang.jpg",
+  "./images/person-xu-congcai.jpg",
+  "./images/person-xu-lei.jpg"
 ];
 
 self.addEventListener("install", function (e) {

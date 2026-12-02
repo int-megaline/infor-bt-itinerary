@@ -16,7 +16,7 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
 <!--BODY-START-->
@@ -72,7 +72,7 @@
     </div>
     <a href="#hotel" data-jump="hotel" data-nav="hotel"><i>04</i>숙소<small>확정 · 샹그릴라 호텔 허페이</small></a>
     <a href="#site" data-jump="site" data-nav="site"><i>05</i>조선소<small>위치 · 기업 개요 · 설비 · 브로셔</small></a>
-    <a href="#org" data-jump="org" data-nav="org"><i>06</i>조직도<small>APSSE 조직 · 연락처</small></a>
+    <a href="#org" data-jump="org" data-nav="org"><i>06</i>조직도<small>주요 인사 · APSSE 조직 · 연락처</small></a>
     <a href="#check" data-jump="check" data-nav="check"><i>07</i>기타 (점검 · 비상)<small>체크리스트 · 비상 연락망 · 출처</small></a>
   </nav>
 </aside>
@@ -158,6 +158,10 @@
   <!-- ⑥ Org chart -->
   <section class="page" data-page="org" id="org" aria-labelledby="h-org">
     <div class="sec-head"><div><span class="eyebrow">Organization</span><h2 id="h-org">APSSE 조선소 조직도</h2></div><p id="orgAsOf"></p></div>
+    <div class="org-people">
+      <div class="sub-head"><h3>회의 참석 주요 인사</h3><span class="small muted">사내 수집 자료 · 2026.12.02 기준</span></div>
+      <div class="profiles" id="orgPeople"></div>
+    </div>
     <div class="kpis" id="orgKpis"></div>
     <div class="card org-tree" id="orgTree"></div>
     <div class="org-charts">
@@ -217,7 +221,7 @@
   </form>
 </div>
 <!--BODY-END-->
-<script src="data.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="data.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
