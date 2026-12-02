@@ -224,6 +224,10 @@
           '<div class="ev-meta"><span>' + ICON.pin + esc(it.place) + (it.tbd ? ' <em class="tbd">미정</em>' : "") + "</span>" +
           (it.recheck ? '<span><em class="tbd">동선 재확인</em></span>' : "") +
           (it.by && it.by !== "-" ? "<span>" + ICON.car + esc(it.by) + "</span>" : "") + "</div>" +
+          (it.people ? '<div class="ev-people">' + it.people.map(function (g) {
+            return '<div><span class="pk">' + esc(g.k) + '</span><span class="pv">' + g.v.map(function (n) { return '<em>' + esc(n) + "</em>"; }).join("") + "</span></div>";
+          }).join("") + "</div>" : "") +
+          (it.note ? '<div class="ev-note">' + esc(it.note) + "</div>" : "") +
           (it.photo ? '<figure class="ev-photo"><img src="' + it.photo + '" alt="' + esc(it.photoCap || it.place) + '" loading="lazy"><figcaption>' + esc(it.photoCap || it.place) + "</figcaption></figure>" : "") +
           (it.info ? '<div class="ev-info"><div class="ev-info-hd">장소 정보' + fn(it.fnInfo) + "</div><dl>" + it.info.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl></div>" : "") +
           placeLinks(it) +
