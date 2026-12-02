@@ -332,6 +332,12 @@
     checklist: [
       { id: "b1", cat: "예약", name: "항공권 예약", detail: "대한항공 KE 155 / KE 156 왕복 (인천 ↔ 허페이) 발권 및 e-티켓 확인 · 국내 출발 3인 (강준서 부장 현지 합류)", status: "확인필요" },
       { id: "b2", cat: "예약", name: "호텔 예약", detail: "샹그릴라 호텔 허페이 2박 (12/08 ~ 12/10) · 협의가 약 ¥200/박 · 부킹 담당 강준서 부장", status: "확인필요" },
+      { id: "e1", cat: "입국", name: "사전 입국신고 (전자 입국카드)", detail: "출국 전 중국 국가이민관리국(NIA) 공식 사이트에서 입국 정보 온라인 작성 · 무료 · 출장자 각자 작성 (현지 합류 강준서 부장은 해당 여부 확인)", status: "확인필요",
+        links: [
+          { t: "NIA 입국카드 작성 (PC)", u: "https://s.nia.gov.cn/ArrivalCardFillingPC/entry-registation-home?locale=ko-KR&curr=KRW" },
+          { t: "모바일 작성", u: "https://s.nia.gov.cn/ArrivalCardFillingPhone/" }
+        ],
+        tip: "공식 채널만 이용 (s.nia.gov.cn, 앱 · 위챗/알리페이 미니프로그램 '移民局12367'). 비용을 요구하는 사이트는 사칭 사이트임. 사전 작성을 못 한 경우 입국 심사장에서도 작성 가능", fn: 11 },
       { id: "c1", cat: "안전", name: "보호장구 (PPE)", detail: "도크 진입용 안전모 (스틸토 안전화, 반사조끼는 현장 착용 필수 요구사항 아님)", status: "준비완료" },
       { id: "c2", cat: "보안", name: "야드 촬영 및 보안", detail: "도크 및 제작시설 내 사진 / 영상 촬영 승인 및 보안서약서(NDA) 준비", status: "준비완료" },
       { id: "c3", cat: "시찰", name: "브리핑 및 현장 자료", detail: "신조선 건조 현황표, 현장 감리(SMC) 보고서, 회사 소개서(중 · 영문본)", status: "확인필요" },
@@ -354,6 +360,7 @@
       { n: 3, t: "외교부 — 주상하이 대한민국 총영사관", u: "https://overseas.mofa.go.kr/cn-shanghai-ko/index.do" },
       { n: 4, t: "원본 여정표 — Google Sheets (업데이트 R02)", u: "https://docs.google.com/spreadsheets/d/18G8vPgRr7d0uz90ywfMK6sg9JoocS1nMksOqfvnTdlU/edit?gid=1867012816#gid=1867012816" },
       { n: 5, t: "조선소 제공 원본 — Shipyard Organization Chart(261016).docx (사내 수령 문서, 접근 권한 필요)", u: "https://drive.google.com/file/d/13rPqBZ6IKu5Xi5WQQLcEZCRVE7LHW-II/view?usp=drivesdk" },
+      { n: 11, t: "중국 국가이민관리국(NIA) — 입국카드 온라인 작성 사칭 사이트 주의 안내 (공식 작성 주소 · 무료)", u: "https://en.nia.gov.cn/n147418/n147463/c191530/content.html" },
       { n: 6, t: "NB25K 신조 대시보드 — 조직도 탭 (조직도 업데이트 이력)", u: "https://int-megaline.github.io/NB25K/" },
       { n: 7, t: "APSSE 조선소 소개 브로셔 (Google Drive) — 기업 개요 · 설비 · 제품 정보", u: "https://drive.google.com/file/d/1u7Rcw6LWXRXjK4x9xtXhdgKVX46i1em2/view?usp=sharing" },
       { n: 8, t: "안휘성항항그룹 소개 브로셔 (Google Drive)", u: "https://drive.google.com/file/d/1onI7ylMRwDjge3gz3Dol6OCntUe59oRH/view?usp=sharing" },

@@ -361,7 +361,11 @@
       var ok = c.status === "준비완료";
       return '<li class="card chk-card"><label class="chk' + (checks[c.id] ? " done" : "") + '" for="' + c.id + '"><input type="checkbox" id="' + c.id + '"' + (checks[c.id] ? " checked" : "") + ">" +
         '<div><div class="top-row"><span class="cat">[' + c.cat + "]</span><b>" + esc(c.name) + '</b><span class="badge ' + (ok ? "ok" : "warn") + '" title="원본 시트 상태">' + c.status + "</span></div>" +
-        "<p>" + esc(c.detail) + "</p></div></label>" + memoBox("chk-" + c.id, c.name) + "</li>";
+        "<p>" + esc(c.detail) + fn(c.fn) + "</p></div></label>" +
+        (c.links || c.tip ? '<div class="chk-extra">' +
+          (c.links ? '<div class="links">' + c.links.map(function (l) { return '<a class="chip-link" target="_blank" rel="noopener" href="' + l.u + '">' + ICON.ext + esc(l.t) + "</a>"; }).join("") + "</div>" : "") +
+          (c.tip ? '<p class="chk-tip">' + esc(c.tip) + "</p>" : "") + "</div>" : "") +
+        memoBox("chk-" + c.id, c.name) + "</li>";
     }).join("");
     updateProgress();
   }
