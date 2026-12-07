@@ -16,7 +16,7 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <!--BODY-START-->
@@ -192,6 +192,12 @@
         <button class="reset-btn" id="memoLogout" type="button" hidden>로그아웃</button>
       </div>
     </div>
+    <div class="card qr-box" id="qrBox">
+      <div class="qr-hd"><div><b>중국 사전 입국신고 QR</b><span class="small muted">입국 심사 시 제시 · 2026-12-07 제출 · 입국 12-08 허페이</span></div>
+        <span class="small muted" id="qrState"></span></div>
+      <div class="qr-grid" id="qrGrid"></div>
+      <p class="small muted qr-foot">여권 정보가 연결된 QR로 로그인한 출장자에게만 표시됨 · 한 번 표시된 QR은 이 기기에 저장되어 중국 현지(오프라인)에서도 열람 가능 · QR을 누르면 크게 표시</p>
+    </div>
     <ul class="checks" id="checks"></ul>
 
     <div class="sec-head" style="margin-top:16px"><div><span class="eyebrow">Emergency</span><h2>비상 대응 연락망</h2></div></div>
@@ -220,8 +226,11 @@
     <button class="btn primary lg-submit" id="lgSubmit" type="submit">로그인</button>
   </form>
 </div>
+<div class="qr-full" id="qrFull" hidden>
+  <div class="qr-full-in"><div id="qrFullName"></div><img id="qrFullImg" alt="입국신고 QR"><button type="button" class="btn primary" id="qrFullClose">닫기</button></div>
+</div>
 <!--BODY-END-->
-<script src="data.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="data.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@ Megaline APSSE 조선소 출장(2026.12.08 ~ 12.10, 중국 안후이성 허페�
 - 한 번 열어 두면 중국 현지 등 네트워크가 불안정해도 저장된 내용으로 열람 가능
 
 ## 업데이트 배포 시 주의
-- `data.js` 등 파일 수정 후 **`sw.js`의 `VERSION` 값을 올려서** 커밋할 것 (예: `apsse-trip-v19` → `v20`, `index.html`의 `?v=` 값도 함께 변경)
+- `data.js` 등 파일 수정 후 **`sw.js`의 `VERSION` 값을 올려서** 커밋할 것 (예: `apsse-trip-v20` → `v21`, `index.html`의 `?v=` 값도 함께 변경)
 - 페이지와 `data.js`는 네트워크 우선이라 온라인 상태에서는 바로 반영됨
 - CSS · JS도 네트워크 우선이며, 새 서비스워커 적용 시 페이지가 1회 자동 새로고침됨
 
@@ -31,6 +31,7 @@ Megaline APSSE 조선소 출장(2026.12.08 ~ 12.10, 중국 안후이성 허페�
 - 테마 설정은 각 기기 브라우저(localStorage)에만 저장됨 · 점검 체크 상태는 메모와 함께 Firebase로 공유됨 (`memos/check__{id}`)
 
 ## 특이사항 메모 공유 (Firebase)
+- 중국 사전 입국신고 QR 이미지는 저장소에 두지 않고 Firestore `memos/qr__{정준택=chung, 남상태=nam, 최진욱=choi}` 문서(`img` data URL)에만 보관 — 로그인 사용자만 열람, 표시 후 기기 캐시
 - 기타 탭 카드별 메모는 메가라인 Firebase 프로젝트(`megaline-htv-market-report`)의 Firestore에 저장되어 출장자 간 실시간 공유됨
 - 저장 위치: `bt_itinerary/apsse-2026-12/memos/{카드키}` (text · label · by · at)
 - 로그인: 기존 메가라인 대시보드 계정(Firebase Auth 이메일/비밀번호). 미로그인 · 오프라인 · 중국 현지망에서는 기기에 저장 후 연결 시 자동 업로드

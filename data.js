@@ -329,6 +329,12 @@
       ]
     },
 
+    /* 중국 사전 입국신고 QR — 이미지는 공개 저장소가 아닌 Firestore(로그인 사용자 전용) memos/qr__{key} 문서에 보관 */
+    entryQR: [
+      { key: "qr__chung", name: "정준택", role: "해운총괄", en: "CHUNG CHUN TAICK" },
+      { key: "qr__nam", name: "남상태", role: "고문", en: "NAM SANG TAE" },
+      { key: "qr__choi", name: "최진욱", role: "기술영업팀장", en: "CHOI JINWOOK" }
+    ],
     checklist: [
       { id: "b1", cat: "예약", name: "항공권 예약", detail: "대한항공 KE 155 / KE 156 왕복 (인천 ↔ 허페이) 발권 및 e-티켓 확인 · 국내 출발 3인 (강준서 부장 현지 합류)", status: "확인필요" },
       { id: "b2", cat: "예약", name: "호텔 예약", detail: "샹그릴라 호텔 허페이 2박 (12/08 ~ 12/10) · 협의가 약 ¥200/박 · 부킹 담당 강준서 부장", status: "확인필요" },

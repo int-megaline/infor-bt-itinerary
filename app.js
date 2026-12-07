@@ -356,6 +356,41 @@
     var o = {}; T.checklist.forEach(function (c) { o[c.id] = c.status === "준비완료"; }); return o;
   }
   var checks = loadChecks();
+  /* ---------- 중국 사전 입국신고 QR (로그인 사용자 전용, 기기 캐시) ---------- */
+  var QK = "apsse-qr-v1";
+  var qrs = (function () { try { return JSON.parse(store.get(QK) || "{}") || {}; } catch (e) { return {}; } })();
+  function applyRemoteQR(k, ch) {
+    if (ch.type === "removed") delete qrs[k];
+    else { var d = ch.doc.data(); if (d && d.img && /^data:image\/(png|jpeg);base64,/.test(d.img)) qrs[k] = { img: d.img, sub: d.submitted || "", entry: d.entry || "" }; }
+    store.set(QK, JSON.stringify(qrs)); renderQR();
+  }
+  function renderQR() {
+    var grid = $("#qrGrid"); if (!grid || !T.entryQR) return;
+    var n = 0;
+    grid.innerHTML = T.entryQR.map(function (p) {
+      var q = qrs[p.key]; if (q) n++;
+      return '<figure class="qr-card' + (q ? "" : " empty") + '">' +
+        (q ? '<button type="button" class="qr-img" data-qr="' + p.key + '" aria-label="' + esc(p.name) + ' QR 크게 보기"><img src="' + q.img + '" alt="' + esc(p.name) + ' 입국신고 QR"></button>'
+           : '<div class="qr-ph">' + (fb.user ? "등록된 QR 없음" : "로그인 후 표시") + "</div>") +
+        "<figcaption><b>" + esc(p.name) + "</b> <span>" + esc(p.role) + '</span><small class="mono">' + esc(p.en) + "</small></figcaption></figure>";
+    }).join("");
+    var st = $("#qrState"); if (st) st.textContent = n ? n + " / " + T.entryQR.length + "명 · 이 기기 저장됨" : "";
+  }
+  function setupQR() {
+    renderQR();
+    $("#qrGrid").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-qr]"); if (!b) return;
+      var key = b.getAttribute("data-qr"), p = T.entryQR.filter(function (x) { return x.key === key; })[0];
+      $("#qrFullImg").src = qrs[key].img;
+      $("#qrFullName").innerHTML = "<b>" + esc(p.name) + '</b> <span class="mono">' + esc(p.en) + "</span>";
+      $("#qrFull").hidden = false; document.body.classList.add("lock");
+    });
+    var close = function () { $("#qrFull").hidden = true; document.body.classList.remove("lock"); };
+    $("#qrFullClose").addEventListener("click", close);
+    $("#qrFull").addEventListener("click", function (e) { if (e.target.id === "qrFull") close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#qrFull").hidden) close(); });
+  }
+
   function renderChecks() {
     $("#checks").innerHTML = T.checklist.map(function (c) {
       var ok = c.status === "준비완료";
@@ -488,7 +523,7 @@
       firebase.auth(app).onAuthStateChanged(function (u) {
         fb.user = u || null;
         subscribe(u);
-        refreshSyncPill(); paintAllMemos();
+        refreshSyncPill(); paintAllMemos(); renderQR();
       });
       function subscribe(u) {
         if (fb.unsub) { fb.unsub(); fb.unsub = null; }
@@ -505,6 +540,7 @@
             snap.docChanges().forEach(function (ch) {
               var k = ch.doc.id, local = memos[k];
               if (k.indexOf("check__") === 0) { applyRemoteCheck(k.slice(7), ch); return; }
+              if (k.indexOf("qr__") === 0) { applyRemoteQR(k, ch); return; }
               if (local && local.p) return; /* 기기에서 수정 중인 내용 우선 → 업로드 */
               if (ch.type === "removed") delete memos[k];
               else { var d = ch.doc.data(); memos[k] = { t: d.text || "", by: d.by || "", at: d.at && d.at.toMillis ? d.at.toMillis() : Date.now(), p: false }; }
@@ -959,7 +995,7 @@
     renderDayTabs(); renderDay();
     renderHotels(); renderSite(); renderChecks(); renderEmergency();
     applyTheme(theme);
-    renderOrg(); setupMenu(); setupMemos();
+    renderOrg(); setupMenu(); setupMemos(); setupQR();
     setupPWA();
 
     $("#themeBtn").addEventListener("click", function () {
