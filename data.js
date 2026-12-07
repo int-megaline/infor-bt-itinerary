@@ -168,7 +168,7 @@
             title: "호텔 체크아웃 → 허페이 신차오 공항 이동",
             place: "샹그릴라 호텔 허페이 → 허페이 신차오 국제공항", g: gmap("Hefei Xinqiao International Airport"), a: amapSearch("合肥新桥国际机场"),
             people: [{ k: "공항 수행", v: ["강준서 부장 (SECO)", "Judy (APSSE 영업부 · 의전 담당)"] }],
-            by: "전용 차량", memo: "체크아웃 전 객실 · 개인 물품 확인" },
+            by: "전용 차량", memo: "체크아웃 시 호텔비 일괄 결제 필요 — 예상 비용 ¥550 × 4인 = ¥2,200 (약 ₩434,600). 체크아웃 전 객실 · 개인 물품 확인" },
           { t: "10:00 ~ 12:00", s: "2026-12-10T10:00:00+08:00", e: "2026-12-10T12:00:00+08:00", h: [10, 12], cat: "move", tag: "출국 수속",
             title: "탑승 수속 및 출국 심사 · KE 156 탑승",
             place: "허페이 신차오 국제공항", g: gmap("Hefei Xinqiao International Airport"), a: amapSearch("合肥新桥国际机场"),
@@ -185,12 +185,14 @@
       { id: "h3", tag: "확정 숙소", name: "샹그릴라 호텔 허페이", en: "Shangri-La Hefei", grade: "5성급", brand: "Shangri-La",
         loc: "루양구 중심, 포공사 · 이홍장 고택 관광 최인접", access: "도심 중심부로 출근 시간대 약간 정체 감안",
         perks: "최고급 외빈 접대 식당, 럭셔리 라운지 구비", min: 160000, max: 210000, stars: 4, verdict: "의전 및 관광 최적", pick: true,
-        deal: "1박 약 ¥200 수준 (메가라인 가격 협의 완료)", booker: "강준서 부장 (허페이 현장 · 부킹 담당)",
+        deal: "1박 ¥550 (약 ₩108,700 · 메가라인 가격 협의 완료)",
+        pay: "체크아웃 시 일괄 결제 · 예상 비용 ¥550 × 4인 = ¥2,200 (약 ₩434,600)", fnFx: 12, booker: "강준서 부장 (허페이 현장 · 부킹 담당)",
         photo: "images/hotel-shangrila.jpg",
         url: "https://www.shangri-la.com/hefei/shangrila/about", fn: 2, a: amapSearch("合肥香格里拉大酒店") }
     ],
     hotelReasons: [
-      { k: "요금 협의 완료", v: "메가라인과 가격 협의 완료, 1박 약 200위안 수준. 부킹은 허페이 현장 강준서 부장 담당" },
+      { k: "요금 협의 완료", v: "메가라인과 가격 협의 완료, 1박 550위안(약 ₩108,700). 부킹은 허페이 현장 강준서 부장 담당" },
+      { k: "결제 방식", v: "체크아웃 시 일괄 결제 필요 · 예상 비용 ¥550 × 4인 = ¥2,200 (약 ₩434,600, 2026.12.07 매매기준율 ¥1 = ₩197.55 기준)" },
       { k: "관광 동선", v: "루양구 도심 중심으로 Day 1 시찰지(포공사 · 이홍장 고택) 최인접" },
       { k: "의전 환경", v: "최고급 외빈 접대 식당 및 럭셔리 라운지 구비" },
       { k: "유의 사항", v: "도심 중심부 위치로 Day 2 아침(08:30) 퉁링 출발 시 출근 시간대 정체 감안 필요" }
@@ -337,7 +339,7 @@
     ],
     checklist: [
       { id: "b1", cat: "예약", name: "항공권 예약", detail: "대한항공 KE 155 / KE 156 왕복 (인천 ↔ 허페이) 발권 및 e-티켓 확인 · 국내 출발 3인 (강준서 부장 현지 합류)", status: "확인필요" },
-      { id: "b2", cat: "예약", name: "호텔 예약", detail: "샹그릴라 호텔 허페이 2박 (12/08 ~ 12/10) · 협의가 약 ¥200/박 · 부킹 담당 강준서 부장", status: "확인필요" },
+      { id: "b2", cat: "예약", name: "호텔 예약", detail: "샹그릴라 호텔 허페이 2박 (12/08 ~ 12/10) · 협의가 ¥550/박 · 체크아웃 시 일괄 결제 (예상 ¥2,200 = ¥550 × 4인, 약 ₩434,600) · 부킹 담당 강준서 부장", status: "확인필요" },
       { id: "e1", cat: "입국", name: "사전 입국신고 (전자 입국카드)", detail: "출국 전 중국 국가이민관리국(NIA) 공식 사이트에서 입국 정보 온라인 작성 · 무료 · 출장자 각자 작성 (현지 합류 강준서 부장은 해당 여부 확인)", status: "확인필요",
         links: [
           { t: "NIA 입국카드 작성 (PC)", u: "https://s.nia.gov.cn/ArrivalCardFillingPC/entry-registation-home?locale=ko-KR&curr=KRW" },
@@ -371,7 +373,8 @@
       { n: 7, t: "APSSE 조선소 소개 브로셔 (Google Drive) — 기업 개요 · 설비 · 제품 정보", u: "https://drive.google.com/file/d/1u7Rcw6LWXRXjK4x9xtXhdgKVX46i1em2/view?usp=sharing" },
       { n: 8, t: "안휘성항항그룹 소개 브로셔 (Google Drive)", u: "https://drive.google.com/file/d/1onI7ylMRwDjge3gz3Dol6OCntUe59oRH/view?usp=sharing" },
       { n: 9, t: "maigoo — 合肥包公园 (包公祠 · 包公墓 · 清风阁) 소개", u: "https://www.maigoo.com/citiao/115283.html" },
-      { n: 10, t: "maigoo — 李鸿章故居陈列馆 소개", u: "https://www.maigoo.com/citiao/58362.html" }
+      { n: 10, t: "maigoo — 李鸿章故居陈列馆 소개", u: "https://www.maigoo.com/citiao/58362.html" },
+      { n: 12, t: "환율 — 위안(CNH) 매매기준율 ¥1 = ₩197.55 (2026.12.07 한국수출입은행 고시 기준) · 원화 환산은 참고치", u: "https://www.xn--vj4b13a.com/fx/cny/" }
     ]
   };
 })();

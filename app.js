@@ -213,6 +213,10 @@
     var p = t.split("~");
     return "<span>" + p[0].trim() + "</span><span>~ " + (p[1] || "").trim() + "</span>";
   }
+  /* 일정 카드별 메모 키 — 시작 시각 기준 (예: ev-d1-1315) */
+  function evKey(day, it) { return "ev-" + day.id + "-" + it.s.slice(11, 16).replace(":", ""); }
+  function evLabel(day, it) { return day.label + " " + day.date + " " + it.t + " · " + it.title; }
+  function hasMemo(key) { return !!(memos[key] && memos[key].t); }
   function renderDay() {
     var day = T.days.filter(function (d) { return d.id === curDay; })[0] || T.days[0];
     $$(".day-tab").forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-day") === day.id); });
@@ -234,7 +238,7 @@
           (it.photo ? '<figure class="ev-photo"><img src="' + it.photo + '" alt="' + esc(it.photoCap || it.place) + '" loading="lazy"><figcaption>' + esc(it.photoCap || it.place) + "</figcaption></figure>" : "") +
           (it.info ? '<div class="ev-info"><div class="ev-info-hd">장소 정보' + fn(it.fnInfo) + "</div><dl>" + it.info.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl></div>" : "") +
           placeLinks(it) +
-          '<details class="memo"><summary>준비사항 · 메모</summary><p>' + esc(it.memo) + "</p></details>" +
+          '<details class="memo"' + (hasMemo(evKey(day, it)) ? " open" : "") + '><summary>준비사항 · 메모</summary>' + (it.memo ? "<p>" + esc(it.memo) + "</p>" : "") + memoBox(evKey(day, it), evLabel(day, it)) + "</details>" +
         "</div></li>";
     }).join("");
     markNow();
@@ -266,7 +270,7 @@
     $("#hotelPick").innerHTML =
       (p.photo ? '<figure class="hotel-photo"><img src="' + p.photo + '" alt="' + esc(p.name) + ' 외관" loading="lazy" width="1063" height="703"><figcaption>' + esc(p.name) + " 외관</figcaption></figure>" : "") +
       '<div class="main"><div class="label">Confirmed · 숙소 확정 (2박)</div><h3>' + esc(p.name) + fn(p.fn) + '</h3><div class="en">' + esc(p.en) + "</div>" +
-      '<div class="deal"><div><span>협의 요금</span><b>' + esc(p.deal) + "</b></div><div><span>부킹 담당</span><b>" + esc(p.booker) + "</b></div></div>" +
+      '<div class="deal"><div><span>협의 요금</span><b>' + esc(p.deal) + "</b></div>" + (p.pay ? "<div><span>결제</span><b>" + esc(p.pay) + fn(p.fnFx) + "</b></div>" : "") + "<div><span>부킹 담당</span><b>" + esc(p.booker) + "</b></div></div>" +
       '<div class="facts"><span class="fact">' + p.grade + " · " + p.brand + '</span><span class="fact">' + esc(p.loc) + "</span></div>" +
       '<div class="links"><a class="chip-link" target="_blank" rel="noopener" href="' + p.url + '">' + ICON.ext + "공식 페이지</a>" +
       '<a class="chip-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.en) + '">' + ICON.ext + "Google 지도</a>" +
@@ -611,6 +615,7 @@
 
   function setupMemos() {
     var timers = {};
+    T.days.forEach(function (d) { d.items.forEach(function (it) { memoLabels[evKey(d, it)] = evLabel(d, it); }); });
     $$("main .memo-box textarea").forEach(function (ta) { if (ta.value) growTa(ta); });
     document.addEventListener("input", function (e) {
       var ta = e.target; if (!ta.closest || !ta.closest(".memo-box")) return;

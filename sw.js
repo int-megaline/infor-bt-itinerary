@@ -3,7 +3,7 @@
    - 페이지 · JS · CSS · 데이터: 네트워크 우선(3초 제한) → 실패 시 캐시 (항상 최신 버전 우선)
    - 사진 · 아이콘: 캐시 우선 + 백그라운드 갱신
    배포 시 데이터나 파일을 바꾸면 VERSION 값을 올릴 것 */
-var VERSION = "apsse-trip-v20";
+var VERSION = "apsse-trip-v21";
 var SHELL = [
   "./",
   "./index.html",
